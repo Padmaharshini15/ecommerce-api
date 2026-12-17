@@ -108,6 +108,26 @@ public class CartController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Clear current user's cart",
+            description = "Removes all items from the authenticated user's cart."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Cart cleared successfully",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = CartResponse.class)
+                    )
+            )
+    })
+    @DeleteMapping
+    public ResponseEntity<CartResponse> clearCart() {
+        CartResponse response = cartService.clearCart();
+        return ResponseEntity.ok(response);
+    }
+
 
 
     @Operation(

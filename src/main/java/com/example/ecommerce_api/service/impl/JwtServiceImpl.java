@@ -1,6 +1,7 @@
 package com.example.ecommerce_api.service.impl;
 
 import com.example.ecommerce_api.exception.JwtValidationException;
+import com.example.ecommerce_api.model.User;
 import com.example.ecommerce_api.service.inf.IJwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -23,13 +24,29 @@ public class JwtServiceImpl implements IJwtService {
 
     @Override
     public String generateToken(String email) {
-
         Map<String, Object> claims = new HashMap<>();
         claims.put("email", email);
+        return buildToken(claims, email);
+    }
 
+    @Override
+    public String generateToken(User user) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", user.getId());
+        claims.put("id", user.getId());
+        claims.put("email", user.getEmail());
+        if (user.getRole() != null) {
+            claims.put("role", user.getRole().name());
+        }
+        claims.put("firstName", user.getFirstName());
+        claims.put("lastName", user.getLastName());
+        return buildToken(claims, user.getEmail());
+    }
+
+    private String buildToken(Map<String, Object> claims, String subject) {
         return Jwts.builder()
                 .claims(claims)
-                .subject(email)
+                .subject(subject)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
                 .signWith(getKey())

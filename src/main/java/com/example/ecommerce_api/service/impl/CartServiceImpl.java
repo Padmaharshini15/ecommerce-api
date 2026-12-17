@@ -100,6 +100,19 @@ import java.util.List;
         }
 
         @Override
+        @Transactional
+        public CartResponse clearCart() {
+            User currentUser = userService.getCurrentUser();
+            Cart cart = cartRepository.findByUserId(currentUser.getId())
+                    .orElseGet(() -> createCartForUser(currentUser));
+            if (!cart.getItems().isEmpty()) {
+                cart.getItems().clear();
+                cartRepository.save(cart);
+            }
+            return mapToCartResponse(cart);
+        }
+
+        @Override
         public CartResponse getCart() {
             User currentUser = userService.getCurrentUser();
             Cart cart = cartRepository.findByUserId(currentUser.getId())

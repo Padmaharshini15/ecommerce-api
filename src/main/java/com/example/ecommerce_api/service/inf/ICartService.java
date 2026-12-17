@@ -8,5 +8,6 @@ public interface ICartService {
     String addToCart(CartItemRequest request);
     CartResponse updateCart(CartItemRequest request);
     CartResponse removeFromCart(Long cartItemId);
+    CartResponse clearCart();
     CartResponse getCart();
 }
