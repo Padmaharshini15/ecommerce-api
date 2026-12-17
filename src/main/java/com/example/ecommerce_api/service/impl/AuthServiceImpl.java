@@ -20,7 +20,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements IAuthService {
@@ -32,58 +31,138 @@ public class AuthServiceImpl implements IAuthService {
     private final AuthenticationManager authenticationManager;
     private final IJwtService jwtService;
 
+
+    // =========================================
+    // REGISTER
+    // =========================================
+
     @Override
     public String register(RegisterRequest request) {
-        if(userRepository.existsByEmail(request.getEmail()))
-                throw new BadRequestException("Email already exists!");
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new BadRequestException(
+                    "Email already exists!"
+            );
+        }
+
 
         User user = User.builder()
-                .firstName(request.getFirstName())
-                .lastName(request.getLastName())
-                .email(request.getEmail())
-                .role(request.getRole())
-                .password(encoder.encode(request.getPassword()))
+
+                .firstName(
+                        request.getFirstName()
+                )
+
+                .lastName(
+                        request.getLastName()
+                )
+
+                .email(
+                        request.getEmail()
+                )
+
+                .role(
+                        request.getRole()
+                )
+
+                .password(
+                        encoder.encode(
+                                request.getPassword()
+                        )
+                )
+
                 .build();
 
-        User savedUser = userRepository.save(user);
 
-        if (request.getRole().equals(UserRole.USER)) {
+        User savedUser =
+                userRepository.save(user);
+
+
+        // Create cart and wishlist
+        // only for normal users
+
+        if (request.getRole() == UserRole.USER) {
+
             Cart cart = Cart.builder()
                     .user(savedUser)
                     .build();
+
             cartRepository.save(cart);
 
-            Wishlist wishlist = Wishlist.builder()
-                    .user(savedUser)
-                    .build();
+
+            Wishlist wishlist =
+                    Wishlist.builder()
+                            .user(savedUser)
+                            .build();
+
             wishlistRepository.save(wishlist);
         }
+
+
         return "User Created Successfully!";
     }
 
+
+    // =========================================
+    // LOGIN
+    // =========================================
+
     @Override
-    public AuthResponse login(LoginRequest request) {
-//       User user = userRepository.findByEmail(request.getEmail())
-//               .orElseThrow(() ->new BadRequestException("Invalid Email or Password!"));
-//
-//       if(!user.getPassword().equals(request.getPassword()))
-//           throw new BadRequestException("Invalid Email or Password!");
-//
-//       return AuthResponse.builder()
-//               .token("123")
-//               .build();
+    public AuthResponse login(
+            LoginRequest request
+    ) {
 
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(),request.getPassword()));
+        // Find user first
 
-        if (authentication.isAuthenticated()) {
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() ->
+                        new BadRequestException(
+                                "Invalid Email or Password!"
+                        )
+                );
 
-            return AuthResponse.builder()
-                    .token(jwtService.generateToken(request.getEmail()))
-                    .build();
+
+        // Check password manually
+
+        if (!encoder.matches(
+                request.getPassword(),
+                user.getPassword()
+        )) {
+
+            throw new BadRequestException(
+                    "Invalid Email or Password!"
+            );
         }
+
+
+        // Authenticate with Spring Security
+
+        Authentication authentication =
+                authenticationManager.authenticate(
+                        new UsernamePasswordAuthenticationToken(
+                                request.getEmail(),
+                                request.getPassword()
+                        )
+                );
+
+
+        if (!authentication.isAuthenticated()) {
+
+            throw new BadRequestException(
+                    "Invalid Email or Password!"
+            );
+        }
+
+
+        String token = jwtService.generateToken(user);
+
         return AuthResponse.builder()
-                .token("")
+                .token(token)
+                .role(user.getRole())
+                .userId(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
                 .build();
     }
 }

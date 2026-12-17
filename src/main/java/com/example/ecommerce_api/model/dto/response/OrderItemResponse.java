@@ -12,10 +12,12 @@ import lombok.NoArgsConstructor;
 public class OrderItemResponse {
 
     private Long id;
+    private Long productId;
     private Integer quantity;
     private Double priceAtPurchase;
     private String productTitle;
     private String productModel;
     private String productBrand;
+    private String productImageUrl;
     private double subTotal;
 }

@@ -36,6 +36,8 @@ public class Order {
     @Column(nullable = false)
     private String shippingAddress;
 
+    private Boolean stockDeducted;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id",nullable = false)
     private User user;
